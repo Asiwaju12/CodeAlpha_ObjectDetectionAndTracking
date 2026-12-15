@@ -35,29 +35,46 @@ function setStatus(text, state = '') {
   ui.statusPill.classList.toggle('is-loading', state === 'loading');
 }
 
+let detectorPromise;
+
 async function loadModel() {
   if (detector) return detector;
-  setStatus('LOADING MODEL', 'loading');
-  ui.viewerHint.textContent = 'Downloading the detection model for this browser. The first load may take a moment.';
-  try {
-    const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
-    const modelOptions = {
-      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite' },
-      runningMode: 'VIDEO', scoreThreshold: Number(ui.confidenceSlider.value) / 100, maxResults: 30
-    };
+  // The model is preloaded on page open and may also be requested by the
+  // camera/video controls. Share one in-flight load to avoid initializing
+  // MediaPipe/WASM twice at the same time.
+  if (detectorPromise) return detectorPromise;
+
+  detectorPromise = (async () => {
+    setStatus('LOADING MODEL', 'loading');
+    ui.viewerHint.textContent = 'Downloading the detection model for this browser. The first load may take a moment.';
     try {
-      detector = await ObjectDetector.createFromOptions(vision, { ...modelOptions, baseOptions: { ...modelOptions.baseOptions, delegate: 'GPU' } });
-    } catch (gpuError) {
-      console.warn('GPU delegate unavailable; using CPU:', gpuError);
-      detector = await ObjectDetector.createFromOptions(vision, modelOptions);
+      const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
+      const modelOptions = {
+        baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite' },
+        runningMode: 'VIDEO', scoreThreshold: Number(ui.confidenceSlider.value) / 100, maxResults: 30
+      };
+      try {
+        detector = await ObjectDetector.createFromOptions(vision, { ...modelOptions, baseOptions: { ...modelOptions.baseOptions, delegate: 'GPU' } });
+      } catch (gpuError) {
+        console.warn('GPU delegate unavailable; using CPU:', gpuError);
+        detector = await ObjectDetector.createFromOptions(vision, modelOptions);
+      }
+      setStatus('MODEL READY', 'ready');
+      ui.viewerHint.textContent = 'Model ready. Start the camera or choose a video file. Processing stays in this browser.';
+      return detector;
+    } catch (error) {
+      console.error('Object detection model initialization failed:', error);
+      setStatus('MODEL LOAD FAILED');
+      ui.viewerHint.textContent = 'The model could not load. Check your connection and reload the page to try again.';
+      throw error;
     }
-    setStatus('MODEL READY', 'ready');
-    ui.viewerHint.textContent = 'Model ready. Start the camera or choose a video file. Processing stays in this browser.';
-    return detector;
+  })();
+
+  try {
+    return await detectorPromise;
   } catch (error) {
-    console.error(error);
-    setStatus('MODEL LOAD FAILED');
-    ui.viewerHint.textContent = 'The model could not load. Check your connection and reload the page to try again.';
+    // Allow a clean retry if the download or WASM initialization failed.
+    detectorPromise = null;
     throw error;
   }
 }
