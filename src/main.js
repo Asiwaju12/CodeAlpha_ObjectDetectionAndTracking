@@ -231,13 +231,16 @@ function getErrorMessage(error) {
 }
 
 async function startCamera() {
+  let startupStage = 'checking browser camera support';
   try {
     stopSession(false);
-    await loadModel();
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error('Camera access is unavailable. Open this page in a supported browser over HTTPS and check camera permissions.');
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Camera access is unavailable. Open the deployed HTTPS site in a supported browser and allow camera access in site settings.');
     }
 
+    // Request camera access directly from the button click, before awaiting model loading.
+    // This allows the browser permission prompt to appear immediately.
+    startupStage = 'requesting camera permission';
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: 'environment' } },
@@ -251,13 +254,20 @@ async function startCamera() {
 
     currentSource = 'camera';
     video.srcObject = stream;
+
+    startupStage = 'loading object detection model';
+    await loadModel();
+
+    startupStage = 'starting camera video playback';
     await video.play();
     beginSession('LIVE CAMERA');
   } catch (error) {
-    console.error('Could not start camera:', error, {
+    console.error(`Camera startup failed while ${startupStage}:`, error, {
+      startupStage,
       secureContext: window.isSecureContext,
       mediaDevicesAvailable: Boolean(navigator.mediaDevices),
       getUserMediaAvailable: Boolean(navigator.mediaDevices?.getUserMedia),
+      permissionState: await navigator.permissions?.query?.({ name: 'camera' }).then(result => result.state).catch(() => 'unavailable'),
       videoReadyState: video.readyState
     });
     if (stream) stream.getTracks().forEach(track => track.stop());
@@ -267,20 +277,19 @@ async function startCamera() {
     const name = error?.name || '';
     const detail = getErrorMessage(error);
     if (name === 'NotAllowedError' || name === 'SecurityError') {
-      ui.viewerHint.textContent = 'Camera permission was blocked. In Chrome, select the site controls icon beside the address, set Camera to Allow, then reload this page. You can also choose a local video file.';
+      ui.viewerHint.textContent = 'Camera access is blocked. In Chrome, open the site controls beside the address, set Camera to Allow, then reload. Also check your computer privacy settings.';
     } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
       ui.viewerHint.textContent = 'No camera was found on this device. Connect a camera or choose a local video file.';
     } else if (name === 'NotReadableError' || name === 'TrackStartError') {
       ui.viewerHint.textContent = 'The camera is busy or unavailable. Close other apps or tabs using it, then try again.';
     } else {
-      ui.viewerHint.textContent = `Could not start camera: ${detail}`;
+      ui.viewerHint.textContent = `Camera startup failed while ${startupStage}: ${detail}`;
     }
     setStatus('CAMERA UNAVAILABLE');
     ui.cameraBtn.disabled = false;
     ui.stopBtn.disabled = true;
   }
 }
-
 async function loadVideo(file) {
   if (!file) return;
   stopSession(false);
