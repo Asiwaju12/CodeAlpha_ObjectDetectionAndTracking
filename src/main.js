@@ -77,21 +77,18 @@ async function loadModel() {
       try {
         ui.viewerHint.textContent = 'Starting the computer-vision runtime…';
         const vision = await FilesetResolver.forVisionTasks(wasmBase);
-        const modelOptions = {
-          baseOptions: { modelAssetBuffer, delegate: 'CPU' },
+        const createOptions = (delegate) => ({
+          baseOptions: { modelAssetBuffer: modelAssetBuffer.slice(), delegate },
           runningMode: 'VIDEO',
           scoreThreshold: Number(ui.confidenceSlider.value) / 100,
           maxResults: 30
-        };
+        });
 
         try {
-          detector = await ObjectDetector.createFromOptions(vision, {
-            ...modelOptions,
-            baseOptions: { ...modelOptions.baseOptions, delegate: 'GPU' }
-          });
+          detector = await ObjectDetector.createFromOptions(vision, createOptions('GPU'));
         } catch (gpuError) {
           console.warn('GPU delegate unavailable; retrying on CPU:', gpuError);
-          detector = await ObjectDetector.createFromOptions(vision, modelOptions);
+          detector = await ObjectDetector.createFromOptions(vision, createOptions('CPU'));
         }
 
         setStatus('MODEL READY', 'ready');
