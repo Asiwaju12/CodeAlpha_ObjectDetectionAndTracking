@@ -217,11 +217,17 @@ function getErrorMessage(error) {
   if (error && typeof error.message === 'string' && error.message.trim()) return error.message;
   if (error && typeof error.name === 'string' && error.name.trim()) return error.name;
   if (typeof error === 'string' && error.trim()) return error;
-  try {
-    const details = JSON.stringify(error);
-    if (details && details !== '{}') return details;
-  } catch (_) {}
-  return 'The browser did not provide additional error details.';
+
+  // Some browser/media APIs surface an Event instead of an Error.
+  if (error && typeof error.type === 'string') {
+    const mediaError = error.target?.error || error.currentTarget?.error;
+    if (mediaError) {
+      return `Media event "${error.type}" (code ${mediaError.code || 'unknown'}): ${mediaError.message || 'The browser could not read the media stream.'}`;
+    }
+    return `Browser event "${error.type}" occurred during camera startup. Check the camera permission and browser console for details.`;
+  }
+
+  return 'The browser did not provide additional error details. Check camera permission and browser console.';
 }
 
 async function startCamera() {
@@ -248,7 +254,12 @@ async function startCamera() {
     await video.play();
     beginSession('LIVE CAMERA');
   } catch (error) {
-    console.error('Could not start camera:', error);
+    console.error('Could not start camera:', error, {
+      secureContext: window.isSecureContext,
+      mediaDevicesAvailable: Boolean(navigator.mediaDevices),
+      getUserMediaAvailable: Boolean(navigator.mediaDevices?.getUserMedia),
+      videoReadyState: video.readyState
+    });
     if (stream) stream.getTracks().forEach(track => track.stop());
     stream = null;
     if (video.srcObject) video.srcObject = null;
@@ -256,7 +267,7 @@ async function startCamera() {
     const name = error?.name || '';
     const detail = getErrorMessage(error);
     if (name === 'NotAllowedError' || name === 'SecurityError') {
-      ui.viewerHint.textContent = 'Camera permission was blocked. Allow camera access for this site in your browser settings, then reload and try again. You can also choose a local video file.';
+      ui.viewerHint.textContent = 'Camera permission was blocked. In Chrome, select the site controls icon beside the address, set Camera to Allow, then reload this page. You can also choose a local video file.';
     } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
       ui.viewerHint.textContent = 'No camera was found on this device. Connect a camera or choose a local video file.';
     } else if (name === 'NotReadableError' || name === 'TrackStartError') {
