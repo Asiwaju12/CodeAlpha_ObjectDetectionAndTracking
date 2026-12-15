@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101b19" />
+    <meta name="description" content="A browser-based computer vision demo for real-time object detection and multi-object tracking." />
+    <title>Framewatch — Object Detection & Tracking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Framewatch home"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>framewatch<span class="brand-dot">.</span></span></a>
+        <div class="top-meta"><span class="live-indicator"></span><span>COMPUTER VISION LAB</span><span class="meta-divider"></span><span>CODEALPHA · TASK 04</span></div>
+      </header>
+
+      <main class="shell">
+        <section class="intro">
+          <div class="eyebrow"><span>01</span> DETECTION / TRACKING</div>
+          <h1>See what's<br /><em>moving.</em></h1>
+          <p class="intro-copy">Run object detection on a live camera or video file. Framewatch identifies objects, follows them between frames and gives each track its own ID — right in your browser.</p>
+          <div class="model-note"><span class="model-pulse"></span><span>MODEL</span><strong>EfficientDet-Lite0</strong><span class="model-sep">/</span><span>COCO LABELS</span></div>
+        </section>
+
+        <section class="workspace" aria-label="Object detection workspace">
+          <div class="workspace-head">
+            <div><div class="section-kicker">LIVE WORKSPACE</div><h2>Detection monitor</h2></div>
+            <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">MODEL NOT LOADED</span></div>
+          </div>
+
+          <div class="monitor-grid">
+            <div class="viewer-column">
+              <div class="viewer" id="viewer">
+                <video id="video" playsinline muted></video>
+                <canvas id="overlay"></canvas>
+                <div class="viewer-empty" id="emptyState">
+                  <div class="scan-icon"><span></span><span></span><span></span><span></span></div>
+                  <strong>Your camera feed goes here</strong>
+                  <p>Start the camera or load a video to begin detecting.</p>
+                  <span class="empty-caption">AWAITING VIDEO INPUT</span>
+                </div>
+                <div class="viewer-hud hud-top"><span id="sourceLabel">NO INPUT</span><span id="fpsLabel">— FPS</span></div>
+                <div class="viewer-hud hud-bottom"><span id="frameLabel">FRAME 000000</span><span id="trackLabel">0 ACTIVE TRACKS</span></div>
+              </div>
+              <div class="source-actions">
+                <button class="btn btn-primary" id="cameraBtn"><span class="camera-icon">◉</span> Start camera</button>
+                <label class="btn btn-secondary" for="videoInput"><span class="upload-icon">↑</span> Choose video</label>
+                <input id="videoInput" type="file" accept="video/*" hidden />
+                <button class="btn btn-quiet" id="stopBtn" disabled>Stop</button>
+              </div>
+              <div class="viewer-hint" id="viewerHint">Allow camera access when prompted, or choose a local video file. Processing happens locally in your browser.</div>
+            </div>
+
+            <aside class="inspector">
+              <div class="inspector-block">
+                <div class="panel-heading"><span>SESSION METRICS</span><span class="tiny-live">LIVE</span></div>
+                <div class="metrics-grid">
+                  <div class="metric"><span>OBJECTS</span><strong id="objectCount">0</strong><small>in current frame</small></div>
+                  <div class="metric"><span>TRACKS</span><strong id="trackCount">0</strong><small>active IDs</small></div>
+                  <div class="metric"><span>INFERENCE</span><strong id="inferenceTime">—</strong><small>milliseconds</small></div>
+                  <div class="metric"><span>FRAMES</span><strong id="framesProcessed">0</strong><small>analysed</small></div>
+                </div>
+              </div>
+
+              <div class="inspector-block detections-block">
+                <div class="panel-heading"><span>DETECTED OBJECTS</span><span class="count-chip" id="detectionBadge">0</span></div>
+                <div class="detection-list" id="detectionList"><div class="list-empty">Nothing detected yet.<br /><span>Objects will appear here as they enter the frame.</span></div></div>
+              </div>
+
+              <div class="inspector-block settings-block">
+                <div class="panel-heading"><span>DETECTION SETTINGS</span></div>
+                <label class="setting-row"><span>Confidence threshold</span><strong id="confidenceValue">50%</strong></label>
+                <input type="range" id="confidenceSlider" min="10" max="90" value="50" step="5" />
+                <div class="range-labels"><span>MORE RESULTS</span><span>FEWER, STRONGER</span></div>
+                <label class="toggle-row"><span><strong>Show tracking IDs</strong><small>Keep object IDs visible on boxes</small></span><input type="checkbox" id="trackingToggle" checked /><i></i></label>
+                <label class="toggle-row"><span><strong>Show confidence</strong><small>Display model confidence score</small></span><input type="checkbox" id="confidenceToggle" checked /><i></i></label>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="bottom-row">
+          <div class="how-card"><div class="section-kicker">HOW IT WORKS</div><div class="steps"><div class="step"><span>01</span><strong>Capture</strong><p>Camera or uploaded video supplies frames.</p></div><div class="step"><span>02</span><strong>Detect</strong><p>EfficientDet identifies objects and locations.</p></div><div class="step"><span>03</span><strong>Track</strong><p>Centroid matching keeps IDs consistent over time.</p></div></div></div>
+          <div class="privacy-card"><div class="privacy-icon">⌁</div><div><strong>Local by design</strong><p>Your camera feed and video are processed on-device. No footage is uploaded to a server.</p></div></div>
+        </section>
+        <footer><span>FRAMEWATCH <b>© 2026</b></span><span>BUILT FOR LEARNING · COMPUTER VISION</span></footer>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
