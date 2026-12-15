@@ -48,7 +48,7 @@ async function loadModel() {
     setStatus('LOADING MODEL', 'loading');
     ui.viewerHint.textContent = 'Downloading the detection model for this browser. The first load may take a moment.';
     try {
-      const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm');
+      const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm');
       const modelOptions = {
         baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite' },
         runningMode: 'VIDEO', scoreThreshold: Number(ui.confidenceSlider.value) / 100, maxResults: 30
